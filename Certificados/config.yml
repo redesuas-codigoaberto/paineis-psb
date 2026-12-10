@@ -1,0 +1,39 @@
+# Configuração do evento — edite antes de cada envio.
+evento:
+  id: capacitacao-spsbd-gc-2026-12   # único por evento/turma; controla quem já recebeu
+  modelo: suas-primeira-infancia     # pasta em templates/modelos/ (ex.: simples)
+  nome: "Capacitação Nacional sobre a Metodologia do SPSBD-GC"   # usado no assunto do e-mail
+
+  # Texto que aparece abaixo do nome. Use {{ p.coluna }} para dados da planilha.
+  # {{ p.estado | do_estado }} escreve "do Estado da Bahia", "do Distrito Federal" etc.
+  # (a coluna estado aceita nome ou sigla: Bahia ou BA)
+  texto: >-
+    representante {{ p.estado | do_estado }}, participou da Capacitação Nacional sobre a
+    Metodologia do Serviço de Proteção Social Básica no Domicílio para Gestantes e Crianças
+    de 0 a 6 anos (SPSBD-GC), realizada em Brasília – DF, no período de 7 a 11 de dezembro
+    de 2026, com carga horária de 40 horas.
+
+  responsavel: ""                    # nome de quem assina (acima da linha); vazio = só a linha
+  assinatura_imagem: ""              # opcional: arquivo PNG na pasta do modelo, ex.: assinatura.png
+  organizacao: "Secretaria Nacional de Assistência Social"
+
+  # Campos usados pelo modelo "simples"
+  carga_horaria: "40 horas"
+  periodo: "de 7 a 11 de dezembro de 2026"
+  local: "Brasília/DF"
+  data_emissao: "11 de dezembro de 2026"
+  cargo_responsavel: ""
+
+email:
+  remetente_nome: "Capacitação Primeira Infância no SUAS"
+  assunto: "Seu certificado — {evento_nome}"
+  responder_para: ""                 # opcional: e-mail para respostas
+
+envio:
+  limite_por_execucao: 400           # Gmail pessoal: ~500/dia. Workspace: ~2000/dia.
+  pausa_segundos: 1.5                # intervalo entre e-mails (evita bloqueio por spam)
+
+arquivos:
+  participantes: dados/participantes.csv
+  registro_envios: dados/enviados.csv
+  template_email: templates/email.html
