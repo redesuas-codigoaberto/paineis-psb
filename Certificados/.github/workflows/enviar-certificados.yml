@@ -1,0 +1,74 @@
+name: Enviar certificados
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "simulacao = só gera PDFs | teste = 1 e-mail para você | envio = envio real"
+        type: choice
+        options: [simulacao, teste, envio]
+        default: simulacao
+      email_teste:
+        description: "E-mail que recebe o teste (modo teste)"
+        required: false
+        default: ""
+      limite:
+        description: "Máximo de e-mails nesta execução (vazio = config.yml)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: envio-certificados
+  cancel-in-progress: false
+
+jobs:
+  certificados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dependências do sistema (PDF e fontes)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpango-1.0-0 libpangoft2-1.0-0 fonts-liberation fonts-dejavu-core
+
+      - run: pip install -r requirements.txt
+
+      - name: Gerar e enviar
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          MODO: ${{ inputs.modo }}
+          EMAIL_TESTE: ${{ inputs.email_teste }}
+          LIMITE: ${{ inputs.limite }}
+        run: |
+          python scripts/enviar.py --modo "$MODO" --email-teste "$EMAIL_TESTE" --limite "${LIMITE:-0}"
+
+      - name: Salvar registro de envios no repositório
+        if: always() && inputs.modo == 'envio'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/enviados.csv 2>/dev/null || exit 0
+          git diff --cached --quiet || git commit -m "Registro de envios atualizado [skip ci]"
+          git push
+
+      - name: Disponibilizar PDFs para download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: certificados-${{ inputs.modo }}
+          path: saida/
+          retention-days: 7
