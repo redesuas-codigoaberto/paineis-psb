@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 297mm; height: 210mm;
+    font-family: "Liberation Serif", "DejaVu Serif", Georgia, serif;
+    color: #1f2a37;
+  }
+  .moldura {
+    position: absolute; top: 10mm; left: 10mm; width: 277mm; height: 190mm;
+    border: 2.5mm solid #1d4e89;
+    outline: 0.6mm solid #c9a227; outline-offset: -5mm;
+    padding: 22mm 28mm 16mm;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .org { font-family: "Liberation Sans", "DejaVu Sans", sans-serif; letter-spacing: .25em;
+         text-transform: uppercase; font-size: 10pt; color: #1d4e89; }
+  h1 { font-size: 40pt; margin: 8mm 0 6mm; font-weight: normal; letter-spacing: .08em; color: #1d4e89; }
+  .texto { font-size: 15pt; line-height: 1.6; max-width: 210mm; }
+  .nome { display: block; font-size: 28pt; font-style: italic; margin: 4mm 0; color: #111; }
+  .data { margin-top: 8mm; font-size: 12pt; }
+  .assinatura { position: absolute; bottom: 20mm; left: 93.5mm; width: 90mm; border-top: .4mm solid #1f2a37; padding-top: 2mm; font-size: 11pt; }
+  .assinatura small { display: block; color: #555; }
+  .codigo { position: absolute; bottom: 4mm; right: 8mm;
+            font-family: "Liberation Mono", "DejaVu Sans Mono", monospace; font-size: 8pt; color: #666; }
+</style>
+</head>
+<body>
+  <div class="moldura">
+    <div class="org">{{ evento.organizacao }}</div>
+    <h1>CERTIFICADO</h1>
+    <p class="texto">
+      Certificamos que
+      <span class="nome">{{ p.nome }}</span>
+      participou do evento <strong>{{ evento.nome }}</strong>, realizado {{ evento.periodo }},
+      em {{ evento.local }}, com carga horária de {{ evento.carga_horaria }}.
+    </p>
+    <p class="data">{{ evento.local }}, {{ evento.data_emissao }}.</p>
+    <div class="assinatura">
+      {{ evento.responsavel }}
+      <small>{{ evento.cargo_responsavel }}</small>
+    </div>
+    <div class="codigo">Código de verificação: {{ codigo }}</div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Lexend"; font-weight: 400; src: url("fontes/lexend-latin-400-normal.woff"); }
+  @font-face { font-family: "Lexend"; font-weight: 600; src: url("fontes/lexend-latin-600-normal.woff"); }
+  @page { size: A4 landscape; margin: 0; }
+  body {
+    margin: 0; width: 297mm; height: 210mm; position: relative;
+    background: url("fundo.png") no-repeat 0 0 / 297mm 210mm;
+    font-family: "Lexend", sans-serif; color: #555;
+  }
+  /* Posições medidas sobre a arte original (2000 x 1414 px) */
+  .nome {
+    position: absolute; top: 96mm; left: 42.2mm; width: 217mm;
+    font-weight: 600; font-size: 21pt; line-height: 1.2; color: #3d6b12;
+  }
+  .texto {
+    position: absolute; top: 108mm; left: 42.2mm; width: 217mm;
+    font-size: 14pt; line-height: 6.9mm;
+  }
+  .signatario {
+    position: absolute; top: 141mm; left: 100.4mm; width: 96.2mm;
+    text-align: center; font-size: 12pt; color: #444;
+  }
+  .assinatura-img {
+    position: absolute; top: 128mm; left: 118mm; width: 61mm; height: 22mm;
+    object-fit: contain;
+  }
+  .codigo { position: absolute; bottom: 3mm; left: 0; width: 297mm; text-align: center;
+            font-size: 7pt; color: #777; }
+</style>
+</head>
+<body>
+  <div class="nome">{{ p.nome }}</div>
+  <div class="texto">{{ texto }}</div>
+  {% if evento.assinatura_imagem %}<img class="assinatura-img" src="{{ evento.assinatura_imagem }}">{% endif %}
+  {% if evento.responsavel %}<div class="signatario">{{ evento.responsavel }}</div>{% endif %}
+  <div class="codigo">Código de verificação: {{ codigo }}</div>
+</body>
+</html>
