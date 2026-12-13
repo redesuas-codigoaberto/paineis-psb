@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emissão de certificado</title>
+<style>
+  #cert-app { --verde:#5f8f17; --verde-esc:#3d6b12; --laranja:#d35f27; --borda:#d9dee3;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#1f2a37;
+    max-width: 760px; margin: 0 auto; padding: 24px 16px; box-sizing: border-box; }
+  #cert-app * { box-sizing: border-box; }
+  #cert-app h2 { color: var(--verde-esc); margin: 0 0 4px; font-size: 1.5rem; }
+  #cert-app .sub { margin: 0 0 20px; color:#4b5563; }
+  #cert-app form { display: grid; gap: 14px; }
+  #cert-app label { display:block; font-weight: 600; margin-bottom: 6px; }
+  #cert-app input { width: 100%; padding: 12px 14px; font-size: 1rem; border: 1px solid var(--borda);
+    border-radius: 8px; }
+  #cert-app input:focus { outline: 3px solid #5f8f1733; border-color: var(--verde); }
+  #cert-app button { padding: 12px 20px; font-size: 1rem; font-weight: 600; border: 0; border-radius: 8px;
+    background: var(--verde); color: #fff; cursor: pointer; justify-self: start; }
+  #cert-app button:hover { background: var(--verde-esc); }
+  #cert-app button:disabled { opacity: .6; cursor: wait; }
+  #cert-app button.sec { background: #fff; color: var(--verde-esc); border: 1px solid var(--verde); }
+  #cert-app .msg { padding: 12px 14px; border-radius: 8px; margin-top: 16px; }
+  #cert-app .msg.erro { background: #fdecea; color: #8a1c13; }
+  #cert-app .msg.ok { background: #eef6e6; color: var(--verde-esc); }
+  #cert-app .previa { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  #cert-app .previa figure { margin: 0; }
+  #cert-app .previa img { width: 100%; border: 1px solid var(--borda); border-radius: 6px; display:block; }
+  #cert-app .previa figcaption { font-size: .85rem; color:#6b7280; text-align:center; margin-top: 4px; }
+  #cert-app .homonimos { display:grid; gap:8px; margin-top: 12px; }
+  #cert-app [hidden] { display: none !important; }
+  @media (max-width: 560px) { #cert-app .previa { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="cert-app">
+  <h2>Emissão de certificado</h2>
+  <p class="sub" id="cert-instrucao"></p>
+
+  <form id="cert-form" autocomplete="off">
+    <div>
+      <label for="cert-nome">Nome completo</label>
+      <input id="cert-nome" name="nome" required minlength="5" autocomplete="name">
+    </div>
+    <div id="cert-extra-bloco" hidden>
+      <label for="cert-extra" id="cert-extra-rotulo"></label>
+      <input id="cert-extra" name="extra">
+    </div>
+    <button type="submit" id="cert-buscar">Buscar certificado</button>
+  </form>
+
+  <div id="cert-msg" class="msg" role="status" aria-live="polite" hidden></div>
+  <div id="cert-homonimos" class="homonimos" hidden></div>
+
+  <div id="cert-resultado" hidden>
+    <div class="previa">
+      <figure><img id="cert-img-frente" alt="Prévia da frente do certificado"><figcaption>Frente</figcaption></figure>
+      <figure><img id="cert-img-verso" alt="Prévia do verso do certificado"><figcaption>Verso</figcaption></figure>
+    </div>
+    <button type="button" id="cert-baixar">Baixar certificado (PDF)</button>
+  </div>
+</div>
+
+<!-- Endereço base dos arquivos. Na página do WordPress, coloque a URL onde os arquivos estão
+     publicados, terminando em "/". Ex.: "https://SEU_USUARIO.github.io/certificados/" -->
+<script>window.CERT_BASE = window.CERT_BASE || "";</script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="dados.js"></script>
+<script src="cert-core.js"></script>
+<script src="cert-render.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const cfg = window.CERT_CONFIG, base = window.CERT_DADOS, BASE = window.CERT_BASE;
+  let atual = null;
+
+  $("cert-instrucao").textContent = cfg.textos.instrucao;
+  if (base && base.campoExtra) {
+    $("cert-extra-bloco").hidden = false;
+    $("cert-extra-rotulo").textContent = base.campoExtra.rotulo;
+    $("cert-extra").required = true;
+  }
+
+  function mensagem(texto, tipo) {
+    const m = $("cert-msg");
+    m.textContent = texto; m.className = "msg " + tipo; m.hidden = !texto;
+  }
+
+  async function mostrar(p) {
+    $("cert-homonimos").hidden = true;
+    mensagem("Gerando certificado…", "ok");
+    const telas = await CertRender.gerar(cfg, p, BASE);
+    atual = { p, telas };
+    $("cert-img-frente").src = telas.frente.toDataURL("image/jpeg", 0.7);
+    $("cert-img-verso").src = telas.verso.toDataURL("image/jpeg", 0.7);
+    $("cert-resultado").hidden = false;
+    mensagem("Certificado encontrado: " + p.nome, "ok");
+  }
+
+  $("cert-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("cert-buscar");
+    $("cert-resultado").hidden = true; $("cert-homonimos").hidden = true;
+    if (!base) { mensagem("A base de participantes não foi carregada (dados.js).", "erro"); return; }
+    btn.disabled = true; mensagem("Buscando…", "ok");
+    try {
+      const achados = await CertCore.buscar(base, $("cert-nome").value, $("cert-extra").value);
+      if (!achados.length) { mensagem(cfg.textos.naoEncontrado, "erro"); return; }
+      if (achados.length === 1) { await mostrar(achados[0]); return; }
+      // Homônimos: pessoa escolhe pelo estado
+      const lista = $("cert-homonimos");
+      lista.innerHTML = "";
+      mensagem("Encontramos mais de uma pessoa com esse nome. Escolha a sua:", "ok");
+      achados.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "sec";
+        b.textContent = p.nome + (p.estado ? " — " + p.estado : "");
+        b.onclick = () => mostrar(p);
+        lista.appendChild(b);
+      });
+      lista.hidden = false;
+    } catch (err) {
+      console.error(err);
+      mensagem("Erro ao gerar o certificado: " + err.message, "erro");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("cert-baixar").addEventListener("click", () => atual && CertRender.baixarPdf(cfg, atual.p, atual.telas));
+})();
+</script>
+</body>
+</html>
