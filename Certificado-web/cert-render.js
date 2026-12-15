@@ -135,33 +135,58 @@
     const sub = quebrarLinhas(ctx, v.subtitulo || cfg.evento.nome, 1700);
     sub.forEach((l, i) => ctx.fillText(l, 150, 200 + i * 38));
 
+    // Nota final (opcional): reservada no rodapé, acima da carga horária
+    const baseNota = cfg.evento.cargaHoraria ? 1272 : 1330;
+    let topoNota = baseNota;
+    if (v.nota) {
+      ctx.font = "400 26px Lexend";
+      const linhasNota = quebrarLinhas(ctx, v.nota, 1700);
+      topoNota = baseNota - linhasNota.length * 36;
+      ctx.strokeStyle = COR.verde; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(150, topoNota - 22); ctx.lineTo(400, topoNota - 22); ctx.stroke();
+      ctx.fillStyle = "#444";
+      linhasNota.forEach((l, i) => ctx.fillText(l, 150, topoNota + 14 + i * 36));
+    }
+
     // Módulos em até duas colunas
-    const colunas = [150, 1050], largura = 800, topo = 220 + sub.length * 38 + 30, limite = 1270;
+    const colunas = [150, 1050], largura = 800, topo = 220 + sub.length * 38 + 30;
+    const limite = (v.nota ? topoNota - 50 : 1270);
     let col = 0, y = topo;
     const pular = (altura) => {
       if (y + altura > limite && col === 0) { col = 1; y = topo; }
     };
     const simples = v.modulos.every((m) => !(m.topicos && m.topicos.length));
     if (simples) {
-      // Lista numerada: só títulos (com carga opcional)
-      ctx.font = "400 31px Lexend";
-      const itens = v.modulos.map((m, i) => ({ n: m.numero ?? i + 1,
-        linhas: quebrarLinhas(ctx, m.titulo + (m.carga ? ` (${m.carga})` : ""), largura - 70) }));
-      const altTotal = itens.reduce((s, it) => s + it.linhas.length * 42 + 30, 0);
-      const metade = altTotal / 2;
-      let acumulado = 0;
-      for (const it of itens) {
-        const alt = it.linhas.length * 42 + 30;
-        if (col === 0 && acumulado > 0 && acumulado + alt / 2 > metade) { col = 1; y = topo; }
-        acumulado += alt;
-        const x = colunas[col];
-        ctx.fillStyle = COR.laranja; ctx.beginPath(); ctx.arc(x + 22, y + 22, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.font = "600 22px Lexend"; ctx.textAlign = "center";
-        ctx.fillText(String(it.n), x + 22, y + 30); ctx.textAlign = "left";
-        ctx.fillStyle = "#444"; ctx.font = "400 31px Lexend";
-        it.linhas.forEach((l, k) => ctx.fillText(l, x + 62, y + 32 + k * 42));
-        y += alt;
+      // Lista numerada: só títulos. Diminui a letra até caber no espaço disponível.
+      let fonte = 31, itens, colunasItens;
+      for (; fonte >= 22; fonte--) {
+        const lh = Math.round(fonte * 1.35), gap = Math.round(fonte * 0.85);
+        ctx.font = `400 ${fonte}px Lexend`;
+        itens = v.modulos.map((m, i) => {
+          const linhas = quebrarLinhas(ctx, m.titulo + (m.carga ? ` (${m.carga})` : ""), largura - 70);
+          return { n: m.numero ?? i + 1, linhas, alt: Math.max(44, linhas.length * lh) + gap, lh };
+        });
+        const metade = itens.reduce((s, it) => s + it.alt, 0) / 2;
+        colunasItens = [[], []]; let ac = 0, c0 = 0;
+        for (const it of itens) {
+          const k = c0 === 1 || (ac > 0 && ac + it.alt / 2 > metade) ? 1 : 0;
+          c0 = k; colunasItens[k].push(it); if (k === 0) ac += it.alt;
+        }
+        const altMax = Math.max(...colunasItens.map((cs) => cs.reduce((s, it) => s + it.alt, 0)));
+        if (topo + altMax <= limite) break;
       }
+      colunasItens.forEach((lista, k) => {
+        let yy = topo;
+        for (const it of lista) {
+          const x = colunas[k];
+          ctx.fillStyle = COR.laranja; ctx.beginPath(); ctx.arc(x + 22, yy + 22, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.font = "600 22px Lexend"; ctx.textAlign = "center";
+          ctx.fillText(String(it.n), x + 22, yy + 30); ctx.textAlign = "left";
+          ctx.fillStyle = "#444"; ctx.font = `400 ${fonte}px Lexend`;
+          it.linhas.forEach((l, j) => ctx.fillText(l, x + 62, yy + 22 + fonte * 0.35 + j * it.lh));
+          yy += it.alt;
+        }
+      });
     }
     for (const m of simples ? [] : v.modulos) {
       ctx.font = "600 30px Lexend";

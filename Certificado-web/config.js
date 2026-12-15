@@ -45,6 +45,12 @@ window.CERT_CONFIG = {
       { numero: 15, titulo: "Oportunidade de Aprendizagem: Como Apoiar a Criança e o(a) Cuidador(a)" },
       { numero: 16, titulo: "Supervisão e Monitoramento – Processos de Trabalho e Instrumentos" },
     ],
+    // Nota exibida no fim do verso (vazio = sem nota)
+    nota:
+      "A presente capacitação constitui uma etapa estratégica para a implementação do Serviço de " +
+      "Proteção Social Básica no Domicílio para Gestantes e Crianças na Primeira Infância, reconhecendo " +
+      "os profissionais capacitados como referências técnicas para o apoio aos municípios aderidos e " +
+      "para a disseminação da metodologia de execução do Serviço, no âmbito das atribuições estaduais do SUAS.",
   },
 
   textos: {
