@@ -17,7 +17,7 @@ window.CERT_CONFIG = {
       "Metodologia do Serviço de Proteção Social Básica no Domicílio para Gestantes e Crianças " +
       "de 0 a 6 anos (SPSBD-GC), realizada em Brasília – DF, no período de 7 a 11 de dezembro " +
       "de 2026, com carga horária de 40 horas.",
-    signatario: "", // nome de quem assina, acima da linha (vazio = só a linha da arte)
+    signatario: "Rosilene Cristina Rocha", // nome de quem assina, acima da linha (vazio = só a linha da arte)
     assinaturaImagem: "", // opcional: "assets/assinatura.png" (fundo transparente)
   },
 
