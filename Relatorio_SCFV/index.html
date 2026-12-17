@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel – Confirmação do SCFV por UF</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --text:#1d2533; --muted:#5c6779; --line:#e3e7ee;
+    --primary:#1f4e8c;
+    --red:#d64545; --yellow:#e0b100; --blue:#2f86c9; --green:#3a9d4f;
+    --red-bg:#fde8e8; --yellow-bg:#fff6d1; --blue-bg:#e3f1fb; --green-bg:#e4f4e7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:var(--primary);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:1.35rem}
+  header p{margin:4px 0 0;opacity:.85;font-size:.9rem}
+  main{max-width:1280px;margin:0 auto;padding:20px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+  .kpi{background:var(--card);border-radius:10px;padding:16px;border:1px solid var(--line)}
+  .kpi span{display:block;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .kpi strong{display:block;font-size:1.6rem;margin-top:6px}
+  .kpi small{color:var(--muted)}
+  .card{background:var(--card);border-radius:10px;border:1px solid var(--line);padding:16px;margin-bottom:18px}
+  .card h2{font-size:1rem;margin:0 0 12px}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .filters input,.filters select{padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:.9rem;background:#fff}
+  .filters button{padding:8px 12px;border:0;border-radius:6px;background:var(--primary);color:#fff;cursor:pointer;font-size:.9rem}
+  .filters button.sec{background:#e9edf3;color:var(--text)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:2px solid transparent;border-radius:999px;padding:6px 12px;font-size:.82rem;cursor:pointer;user-select:none}
+  .chip.on{border-color:var(--text)}
+  .chip.red{background:var(--red-bg)} .chip.yellow{background:var(--yellow-bg)}
+  .chip.blue{background:var(--blue-bg)} .chip.green{background:var(--green-bg)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  /* barras */
+  .bars{display:flex;flex-direction:column;gap:5px}
+  .bar-row{display:grid;grid-template-columns:34px 1fr 62px;align-items:center;gap:8px;font-size:.82rem;cursor:pointer}
+  .bar-row:hover .track{outline:2px solid #c9d3e2}
+  .track{background:#eef1f5;border-radius:4px;height:18px;position:relative;overflow:hidden}
+  .fill{height:100%;border-radius:4px;transition:width .4s}
+  .meta-line{position:absolute;top:0;bottom:0;width:2px;background:#1d2533;opacity:.5}
+  .bar-row b{font-weight:600}
+  .bar-row .pct{text-align:right;font-variant-numeric:tabular-nums}
+  .legend-note{font-size:.78rem;color:var(--muted);margin-top:8px}
+  /* tabela */
+  .table-wrap{overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+  th{background:#f0f3f8;cursor:pointer;position:sticky;top:0;user-select:none}
+  th:hover{background:#e4e9f1}
+  th .arrow{font-size:.7rem;opacity:.6}
+  tbody tr:hover{background:#f7f9fc}
+  tr.sel{background:#fff9e0 !important}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
+  tfoot td{font-weight:700;background:#f0f3f8}
+  /* regiões */
+  .reg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .reg div{border:1px solid var(--line);border-radius:8px;padding:10px}
+  .reg span{font-size:.78rem;color:var(--muted)}
+  .reg strong{display:block;font-size:1.2rem}
+  .mini{height:6px;background:#eef1f5;border-radius:3px;margin-top:6px;overflow:hidden}
+  .mini i{display:block;height:100%}
+  /* detalhe */
+  #detail{display:none}
+  .donut-wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:10px 0 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Relatório quantitativo de confirmação do SCFV</h1>
+  <p>Data de extração dos dados: <strong>17/12/2026</strong></p>
+</header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <div class="filters">
+      <input type="search" id="busca" placeholder="Buscar UF (ex.: MG)" aria-label="Buscar UF">
+      <select id="regiao" aria-label="Filtrar por região">
+        <option value="">Todas as regiões</option>
+        <option>Norte</option><option>Nordeste</option><option>Centro-Oeste</option>
+        <option>Sudeste</option><option>Sul</option>
+      </select>
+      <select id="metrica" aria-label="Métrica do gráfico">
+        <option value="pc">Gráfico: % confirmados</option>
+        <option value="c">Gráfico: total confirmados</option>
+        <option value="n">Gráfico: total não confirmados</option>
+        <option value="t">Gráfico: total geral</option>
+      </select>
+      <label style="font-size:.85rem">Meta (%): <input type="number" id="meta" value="70" min="0" max="100" style="width:70px"></label>
+      <button class="sec" id="limpar">Limpar filtros</button>
+      <button id="csv">Exportar CSV</button>
+    </div>
+    <div class="chips" id="chips" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" id="detail"></section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2 id="tituloGrafico">% de confirmados por UF</h2>
+      <div class="bars" id="bars"></div>
+      <div class="legend-note">A linha vertical indica a meta. Clique em uma barra para ver o detalhe da UF.</div>
+    </section>
+    <section>
+      <div class="card">
+        <h2>Consolidado por região</h2>
+        <div class="reg" id="regioes"></div>
+      </div>
+      <div class="card">
+        <h2>Distribuição por faixa</h2>
+        <div id="faixas"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Tabela por UF</h2>
+    <div class="table-wrap">
+      <table id="tabela">
+        <thead><tr>
+          <th data-k="uf">UF <span class="arrow"></span></th>
+          <th data-k="reg">Região <span class="arrow"></span></th>
+          <th data-k="t">Total <span class="arrow"></span></th>
+          <th data-k="c">Confirmados <span class="arrow"></span></th>
+          <th data-k="pc">% <span class="arrow"></span></th>
+          <th data-k="n">Não confirmados <span class="arrow"></span></th>
+          <th data-k="pn">% <span class="arrow"></span></th>
+          <th data-k="pc">Faixa <span class="arrow"></span></th>
+        </tr></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </section>
+</main>
+<footer>Fonte: relatório quantitativo de confirmação do SCFV (extração 17/12/2026). Faixas: &lt;50% · 50–70% · 70–90% · ≥90%.</footer>
+
+<script>
+const RAW = [
+  ["AC",9975,6665,3310],["AL",48028,38312,9716],["AM",39801,36854,2947],["AP",5126,2460,2666],
+  ["BA",220136,160094,60042],["CE",120068,94549,25519],["DF",5821,5485,336],["ES",39674,30208,9466],
+  ["GO",65587,46084,19503],["MA",107911,78305,29606],["MG",252707,138983,113724],["MS",32061,25622,6439],
+  ["MT",44838,37380,7458],["PA",88754,76726,12028],["PB",77103,61730,15373],["PE",99861,78299,21562],
+  ["PI",81079,58206,22873],["PR",125299,93528,31771],["RJ",83558,51921,31637],["RN",58897,42418,16479],
+  ["RO",12546,7635,4911],["RR",8474,3321,5153],["RS",116919,66763,50156],["SC",49891,30479,19412],
+  ["SE",27939,25151,2788],["SP",279698,196031,83667],["TO",26607,22477,4130]
+];
+const REG = {AC:"Norte",AM:"Norte",AP:"Norte",PA:"Norte",RO:"Norte",RR:"Norte",TO:"Norte",
+  AL:"Nordeste",BA:"Nordeste",CE:"Nordeste",MA:"Nordeste",PB:"Nordeste",PE:"Nordeste",PI:"Nordeste",RN:"Nordeste",SE:"Nordeste",
+  DF:"Centro-Oeste",GO:"Centro-Oeste",MS:"Centro-Oeste",MT:"Centro-Oeste",
+  ES:"Sudeste",MG:"Sudeste",RJ:"Sudeste",SP:"Sudeste",PR:"Sul",RS:"Sul",SC:"Sul"};
+
+const FAIXAS = [
+  {id:"red",    nome:"Abaixo de 50%", min:0,  max:50,  cor:"var(--red)",    bg:"var(--red-bg)"},
+  {id:"yellow", nome:"50% a 70%",     min:50, max:70,  cor:"var(--yellow)", bg:"var(--yellow-bg)"},
+  {id:"blue",   nome:"70% a 90%",     min:70, max:90,  cor:"var(--blue)",   bg:"var(--blue-bg)"},
+  {id:"green",  nome:"90% ou mais",   min:90, max:101, cor:"var(--green)",  bg:"var(--green-bg)"}
+];
+const faixaDe = p => FAIXAS.find(f => p >= f.min && p < f.max);
+
+const DADOS = RAW.map(([uf,t,c,n]) => ({uf,reg:REG[uf],t,c,n,pc:c/t*100,pn:n/t*100}));
+
+const fmt = v => v.toLocaleString("pt-BR");
+const fpc = v => v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+
+const st = {busca:"",regiao:"",faixas:new Set(),sortK:"pc",sortDir:-1,metrica:"pc",meta:70,sel:null};
+
+function filtrados(){
+  return DADOS.filter(d =>
+    (!st.busca || d.uf.includes(st.busca.toUpperCase())) &&
+    (!st.regiao || d.reg === st.regiao) &&
+    (st.faixas.size === 0 || st.faixas.has(faixaDe(d.pc).id))
+  );
+}
+function soma(arr){
+  const t=arr.reduce((a,d)=>a+d.t,0), c=arr.reduce((a,d)=>a+d.c,0), n=arr.reduce((a,d)=>a+d.n,0);
+  return {t,c,n,pc:t?c/t*100:0,pn:t?n/t*100:0};
+}
+
+function renderKPIs(arr){
+  const s = soma(arr);
+  const abaixo = arr.filter(d=>d.pc<st.meta).length;
+  const pior = [...arr].sort((a,b)=>a.pc-b.pc)[0];
+  const maiorPend = [...arr].sort((a,b)=>b.n-a.n)[0];
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><span>Total</span><strong>${fmt(s.t)}</strong><small>${arr.length} UF(s) no filtro</small></div>
+    <div class="kpi"><span>Confirmados</span><strong style="color:var(--green)">${fmt(s.c)}</strong><small>${fpc(s.pc)} do total</small></div>
+    <div class="kpi"><span>Não confirmados</span><strong style="color:var(--red)">${fmt(s.n)}</strong><small>${fpc(s.pn)} do total</small></div>
+    <div class="kpi"><span>UFs abaixo da meta (${st.meta}%)</span><strong>${abaixo}</strong><small>${pior?`Menor %: ${pior.uf} (${fpc(pior.pc)})`:"—"}</small></div>
+    <div class="kpi"><span>Maior pendência absoluta</span><strong>${maiorPend?maiorPend.uf:"—"}</strong><small>${maiorPend?fmt(maiorPend.n)+" não confirmados":""}</small></div>`;
+}
+
+function renderChips(){
+  document.getElementById("chips").innerHTML = FAIXAS.map(f=>{
+    const qtd = DADOS.filter(d=>faixaDe(d.pc).id===f.id).length;
+    return `<span class="chip ${f.id} ${st.faixas.has(f.id)?"on":""}" data-f="${f.id}">
+      <span class="dot" style="background:${f.cor}"></span>${f.nome} (${qtd})</span>`;
+  }).join("");
+  document.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{
+    const f=ch.dataset.f; st.faixas.has(f)?st.faixas.delete(f):st.faixas.add(f); render();
+  });
+}
+
+function renderBars(arr){
+  const m = st.metrica;
+  const nomes = {pc:"% de confirmados",c:"Total de confirmados",n:"Total de não confirmados",t:"Total geral"};
+  document.getElementById("tituloGrafico").textContent = nomes[m]+" por UF";
+  const ord = [...arr].sort((a,b)=>b[m]-a[m]);
+  const max = m==="pc" ? 100 : Math.max(...ord.map(d=>d[m]),1);
+  document.getElementById("bars").innerHTML = ord.map(d=>{
+    const f = faixaDe(d.pc);
+    const cor = m==="n" ? "var(--red)" : f.cor;
+    const val = m==="pc" ? fpc(d.pc) : fmt(d[m]);
+    const metaLine = m==="pc" ? `<div class="meta-line" style="left:${st.meta}%"></div>` : "";
+    return `<div class="bar-row" data-uf="${d.uf}" title="${d.uf}: ${fmt(d.c)} de ${fmt(d.t)} confirmados (${fpc(d.pc)})">
+      <b>${d.uf}</b>
+      <div class="track"><div class="fill" style="width:${d[m]/max*100}%;background:${cor}"></div>${metaLine}</div>
+      <span class="pct">${val}</span></div>`;
+  }).join("") || "<em>Nenhuma UF no filtro.</em>";
+  document.querySelectorAll(".bar-row").forEach(r=>r.onclick=()=>{st.sel=r.dataset.uf;render();});
+}
+
+function renderRegioes(){
+  const regs = ["Norte","Nordeste","Centro-Oeste","Sudeste","Sul"];
+  document.getElementById("regioes").innerHTML = regs.map(r=>{
+    const s = soma(DADOS.filter(d=>d.reg===r)); const f=faixaDe(s.pc);
+    return `<div style="cursor:pointer;${st.regiao===r?"outline:2px solid var(--primary)":""}" data-r="${r}">
+      <span>${r}</span><strong>${fpc(s.pc)}</strong>
+      <small style="color:var(--muted)">${fmt(s.c)} / ${fmt(s.t)}</small>
+      <div class="mini"><i style="width:${s.pc}%;background:${f.cor}"></i></div></div>`;
+  }).join("");
+  document.querySelectorAll("#regioes > div").forEach(el=>el.onclick=()=>{
+    st.regiao = st.regiao===el.dataset.r ? "" : el.dataset.r;
+    document.getElementById("regiao").value = st.regiao; render();
+  });
+}
+
+function renderFaixas(){
+  const total = DADOS.length;
+  document.getElementById("faixas").innerHTML = FAIXAS.map(f=>{
+    const ufs = DADOS.filter(d=>faixaDe(d.pc).id===f.id);
+    return `<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:.85rem">
+        <span><span class="dot" style="background:${f.cor}"></span>${f.nome}</span><b>${ufs.length} UF(s)</b></div>
+      <div class="mini" style="height:10px"><i style="width:${ufs.length/total*100}%;background:${f.cor}"></i></div>
+      <div style="font-size:.78rem;color:var(--muted);margin-top:3px">${ufs.map(d=>d.uf).join(", ")||"—"}</div></div>`;
+  }).join("");
+}
+
+function renderTabela(arr){
+  const k = st.sortK, dir = st.sortDir;
+  const ord = [...arr].sort((a,b)=> (typeof a[k]==="string" ? a[k].localeCompare(b[k]) : a[k]-b[k]) * dir);
+  document.querySelector("#tabela tbody").innerHTML = ord.map(d=>{
+    const f = faixaDe(d.pc);
+    return `<tr data-uf="${d.uf}" class="${st.sel===d.uf?"sel":""}" style="cursor:pointer">
+      <td><b>${d.uf}</b></td><td>${d.reg}</td><td>${fmt(d.t)}</td><td>${fmt(d.c)}</td><td>${fpc(d.pc)}</td>
+      <td>${fmt(d.n)}</td><td>${fpc(d.pn)}</td>
+      <td><span class="badge" style="background:${f.bg};color:#1d2533;border:1px solid ${f.cor}">${f.nome}</span></td></tr>`;
+  }).join("");
+  const s = soma(arr);
+  document.querySelector("#tabela tfoot").innerHTML =
+    `<tr><td>Total</td><td>${arr.length} UF(s)</td><td>${fmt(s.t)}</td><td>${fmt(s.c)}</td><td>${fpc(s.pc)}</td><td>${fmt(s.n)}</td><td>${fpc(s.pn)}</td><td></td></tr>`;
+  document.querySelectorAll("#tabela tbody tr").forEach(tr=>tr.onclick=()=>{st.sel=tr.dataset.uf;render();});
+  document.querySelectorAll("#tabela th").forEach(th=>{
+    th.querySelector(".arrow").textContent = (th.dataset.k===k && th.cellIndex!==7) ? (dir>0?"▲":"▼") : "";
+  });
+}
+
+function renderDetalhe(){
+  const el = document.getElementById("detail");
+  const d = DADOS.find(x=>x.uf===st.sel);
+  if(!d){el.style.display="none";return;}
+  const f = faixaDe(d.pc);
+  const nac = soma(DADOS);
+  const rank = [...DADOS].sort((a,b)=>b.pc-a.pc).findIndex(x=>x.uf===d.uf)+1;
+  const faltaMeta = Math.max(0, Math.ceil(d.t*st.meta/100) - d.c);
+  const r=54, C=2*Math.PI*r, off=C*(1-d.pc/100);
+  el.style.display="block";
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0">Detalhe: ${d.uf} – ${d.reg}</h2>
+      <button onclick="st.sel=null;render()" style="border:0;background:#e9edf3;border-radius:6px;padding:6px 10px;cursor:pointer">Fechar ✕</button>
+    </div>
+    <div class="donut-wrap" style="margin-top:12px">
+      <svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="${fpc(d.pc)} confirmados">
+        <circle cx="70" cy="70" r="${r}" fill="none" stroke="#eef1f5" stroke-width="16"/>
+        <circle cx="70" cy="70" r="${r}" fill="none" stroke="${f.cor}" stroke-width="16"
+          stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 70 70)" stroke-linecap="round"/>
+        <text x="70" y="76" text-anchor="middle" font-size="20" font-weight="700" fill="#1d2533">${d.pc.toFixed(1).replace(".",",")}%</text>
+      </svg>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;flex:1">
+        <div class="kpi"><span>Total</span><strong>${fmt(d.t)}</strong></div>
+        <div class="kpi"><span>Confirmados</span><strong>${fmt(d.c)}</strong></div>
+        <div class="kpi"><span>Não confirmados</span><strong>${fmt(d.n)}</strong></div>
+        <div class="kpi"><span>Posição no ranking</span><strong>${rank}º de 27</strong>
+          <small>${d.pc>=nac.pc?"+":""}${(d.pc-nac.pc).toFixed(2).replace(".",",")} p.p. vs. Brasil (${fpc(nac.pc)})</small></div>
+        <div class="kpi"><span>Faltam p/ meta ${st.meta}%</span><strong>${faltaMeta?fmt(faltaMeta):"Meta atingida"}</strong>
+          <small>${faltaMeta?"confirmações":""}</small></div>
+      </div>
+    </div>`;
+}
+
+function render(){
+  const arr = filtrados();
+  renderKPIs(arr); renderChips(); renderBars(arr); renderRegioes(); renderFaixas(); renderTabela(arr); renderDetalhe();
+}
+
+document.getElementById("busca").oninput = e=>{st.busca=e.target.value.trim();render();};
+document.getElementById("regiao").onchange = e=>{st.regiao=e.target.value;render();};
+document.getElementById("metrica").onchange = e=>{st.metrica=e.target.value;render();};
+document.getElementById("meta").oninput = e=>{const v=parseFloat(e.target.value);st.meta=isNaN(v)?0:Math.min(100,Math.max(0,v));render();};
+document.getElementById("limpar").onclick = ()=>{
+  Object.assign(st,{busca:"",regiao:"",metrica:"pc",sel:null}); st.faixas.clear();
+  document.getElementById("busca").value=""; document.getElementById("regiao").value=""; document.getElementById("metrica").value="pc";
+  render();
+};
+document.querySelectorAll("#tabela th").forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k;
+  if(st.sortK===k) st.sortDir*=-1; else {st.sortK=k; st.sortDir = (k==="uf"||k==="reg")?1:-1;}
+  render();
+});
+document.getElementById("csv").onclick = ()=>{
+  const linhas = [["UF","Regiao","Total","Confirmados","% Confirmados","Nao confirmados","% Nao confirmados"]]
+    .concat(filtrados().map(d=>[d.uf,d.reg,d.t,d.c,d.pc.toFixed(2).replace(".",","),d.n,d.pn.toFixed(2).replace(".",",")]));
+  const csv = "\uFEFF"+linhas.map(l=>l.join(";")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download="scfv_confirmacao_17-12-2026.csv"; a.click();
+};
+
+render();
+</script>
+</body>
+</html>
